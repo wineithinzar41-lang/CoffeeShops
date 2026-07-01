@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const Product = require('./models/Product');
 const User = require('./models/User');
+const Order = require('./models/Order');
 require('dotenv').config();
 
 const MONGO_URI =
@@ -38,9 +39,11 @@ async function seedDatabase() {
     // Clean up temp file
     fs.unlinkSync(tempFile);
 
-    // Clear existing products
+    // Clear existing products and orders
     await Product.deleteMany({});
     console.log('Cleared existing products.');
+    await Order.deleteMany({});
+    console.log('Cleared existing orders.');
 
     const allProducts = [];
 

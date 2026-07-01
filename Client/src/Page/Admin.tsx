@@ -44,6 +44,11 @@ const Admin = () => {
   const [activeTab, setActiveTab] = useState<"dashboard" | "products">("dashboard");
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [username, setUsername] = useState("");
+
+  // Login form states
+  const [loginUsername, setLoginUsername] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
   
   // Dashboard states
   const [orders, setOrders] = useState<Order[]>([]);
@@ -87,6 +92,27 @@ const Admin = () => {
     };
     checkAuth();
   }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError("");
+    try {
+      const res = await api.post("/auth/login", {
+        username: loginUsername,
+        password: loginPassword,
+      });
+      setIsAuthenticated(true);
+      setUsername(res.data.username);
+      fetchDashboardData();
+      fetchProductsData();
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response) {
+        setLoginError(err.response.data.message);
+      } else {
+        setLoginError("An error occurred during login.");
+      }
+    }
+  };
 
   const fetchDashboardData = async () => {
     try {
@@ -303,18 +329,44 @@ const Admin = () => {
     return (
       <div className="min-h-screen flex flex-col justify-center items-center bg-base-100 p-6">
         <Navbar />
-        <div className="card w-96 bg-base-200 shadow-xl p-8 text-center mt-20 border border-amber-800/20">
-          <Coffee className="w-16 h-16 mx-auto text-amber-800 animate-bounce" />
-          <h2 className="text-2xl font-bold mt-4 text-amber-900">Admin Authentication Required</h2>
-          <p className="text-gray-500 mt-2 text-sm leading-relaxed">
-            You are not currently logged in as an administrator. Please head to the footer of the Order page to sign in.
-          </p>
-          <button
-            onClick={() => navigate("/order")}
-            className="btn btn-warning bg-amber-800 hover:bg-amber-950 text-white border-0 mt-6 rounded-xl w-full"
-          >
-            Go to Order Page
-          </button>
+        <div className="card w-96 bg-base-200 shadow-xl p-8 mt-20 border border-amber-800/20">
+          <Coffee className="w-16 h-16 mx-auto text-amber-800" />
+          <h2 className="text-2xl font-bold mt-4 text-amber-900 text-center">Admin Login</h2>
+
+          {loginError && (
+            <div className="alert alert-error mt-4 text-sm">
+              <span>{loginError}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleLogin} className="mt-4 space-y-4">
+            <div className="form-control">
+              <input
+                type="text"
+                placeholder="Username"
+                value={loginUsername}
+                onChange={(e) => setLoginUsername(e.target.value)}
+                className="input input-bordered w-full rounded-xl"
+                required
+              />
+            </div>
+            <div className="form-control">
+              <input
+                type="password"
+                placeholder="Password"
+                value={loginPassword}
+                onChange={(e) => setLoginPassword(e.target.value)}
+                className="input input-bordered w-full rounded-xl"
+                required
+              />
+            </div>
+            <button
+              type="submit"
+              className="btn btn-warning bg-amber-800 hover:bg-amber-950 text-white border-0 w-full rounded-xl"
+            >
+              Login
+            </button>
+          </form>
         </div>
       </div>
     );
