@@ -1,0 +1,144 @@
+@import "tailwindcss";
+@plugin "daisyui"{
+    themes: cmyk --default;
+};
+
+@keyframes cupFloat {
+  0% {
+    transform:
+      perspective(1000px)
+      rotateY(-10deg)
+      translateY(0);
+  }
+
+  50% {
+    transform:
+      perspective(1000px)
+      rotateY(10deg)
+      translateY(-20px);
+  }
+
+  100% {
+    transform:
+      perspective(1000px)
+      rotateY(-10deg)
+      translateY(0);
+  }
+}
+
+.animate-cup {
+  animation: cupFloat 5s ease-in-out infinite;
+}
+
+
+/* ===== SHADOW ===== */
+
+@keyframes shadowMove {
+  0% {
+    transform: scale(1);
+    opacity: 0.3;
+  }
+
+  50% {
+    transform: scale(0.8);
+    opacity: 0.15;
+  }
+
+  100% {
+    transform: scale(1);
+    opacity: 0.3;
+  }
+}
+
+.shadow-ellipse {
+  position: absolute;
+  bottom: 40px;
+  width: 250px;
+  height: 40px;
+  background: rgba(0,0,0,.15);
+  border-radius: 50%;
+  filter: blur(20px);
+  animation: shadowMove 5s ease-in-out infinite;
+}
+
+
+/* ===== LEAF ===== */
+
+@keyframes leafFloat {
+  0% {
+    transform:
+      translateX(0)
+      rotate(0deg);
+  }
+
+  50% {
+    transform:
+      translateX(25px)
+      translateY(-15px)
+      rotate(15deg);
+  }
+
+  100% {
+    transform:
+      translateX(0)
+      rotate(0deg);
+  }
+}
+
+.animate-leaf {
+  animation: leafFloat 4s infinite ease-in-out;
+}
+
+.animate-leaf-delay {
+  animation: leafFloat 4s infinite ease-in-out;
+  animation-delay: 2s;
+}
+
+
+/* ===== MATCHA PARTICLES ===== */
+
+.particle {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background: #84cc16;
+  border-radius: 50%;
+}
+
+@keyframes particleUp {
+  0% {
+    opacity: 0;
+    transform:
+      translateY(30px)
+      scale(0);
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform:
+      translateY(-120px)
+      scale(1.2);
+  }
+}
+
+.particle1 {
+  left: 45%;
+  bottom: 120px;
+  animation: particleUp 3s infinite;
+}
+
+.particle2 {
+  left: 52%;
+  bottom: 150px;
+  animation: particleUp 4s infinite;
+}
+
+.particle3 {
+  left: 48%;
+  bottom: 100px;
+  animation: particleUp 3.5s infinite;
+}

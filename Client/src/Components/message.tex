@@ -1,0 +1,97 @@
+import React, { useState } from 'react';
+
+export default function OrderPage() {
+  // 'online' သို့မဟုတ် 'on-shop' ဖြစ်မဖြစ်ကို မှတ်ထားမယ့် State
+  const [orderType, setOrderType] = useState('online');
+
+  return (
+    <div className="p-6 bg-gray-50 min-h-screen flex justify-center items-start gap-6">
+      
+      {/* (ဘယ်ဘက်ခြမ်း) Products ပြသမည့်နေရာ */}
+      <div className="w-1/2 bg-white p-4 rounded-xl shadow">
+        <h2 className="text-xl font-bold mb-4">Products</h2>
+        {/* လက်ရှိ ရွေးချယ်ထားတဲ့ Type အပေါ်မူတည်ပြီး ပစ္စည်းစာရင်း ပြောင်းလဲပြသခြင်း */}
+        {orderType === 'online' ? (
+          <div className="p-4 bg-blue-50 text-blue-800 rounded">
+            🌐 Online အတွက် ရရှိနိုင်သော မုန့်များ/ပစ္စည်းများ ပြသနေသည်။
+          </div>
+        ) : (
+          <div className="p-4 bg-orange-50 text-orange-800 rounded">
+            🏪 ဆိုင်တွင်း (On Shop) သုံးဆောင်ရန် ရရှိနိုင်သော မုန့်များ ပြသနေသည်။
+          </div>
+        )}
+      </div>
+
+      {/* (ညာဘက်ခြမ်း) Order Form နေရာ */}
+      <div className="w-1/2 bg-white p-6 rounded-xl shadow-md border border-gray-100">
+        
+        {/* Button နှစ်ခု Toggle လုပ်မည့်နေရာ */}
+        <div className="flex gap-4 justify-center mb-6">
+          <button
+            onClick={() => setOrderType('online')}
+            className={px-6 py-2 rounded-lg font-medium transition-all ${
+              orderType === 'online'
+                ? 'bg-[#8FBC8F] text-white shadow-md' // Active Style (ဥပမာ- အစိမ်းနုရောင်)
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }}
+          >
+            Online
+          </button>
+          
+          <button
+            onClick={() => setOrderType('on-shop')}
+            className={px-6 py-2 rounded-lg font-medium transition-all ${
+              orderType === 'on-shop'
+                ? 'bg-[#8FBC8F] text-white shadow-md' // Active Style
+                : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+            }}
+          >
+            On Shop
+          </button>
+        </div>
+
+        {/* Form Inputs နေရာ */}
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Name:</label>
+            <input type="text" placeholder="Your Name" className="w-full border rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-green-400" />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Phone:</label>
+            <input type="text" placeholder="Your Number" className="w-full border rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-green-400" />
+          </div>
+
+          {/* Condition စစ်ပြီး ပြသခြင်း - On Shop ဆိုရင် လိပ်စာ (Address) ရိုက်ဖို့ မလိုတဲ့အတွက် ဖျောက်ထားမည် */}
+          {orderType === 'online' && (
+            <div className="transition-all duration-300">
+              <label className="block text-sm font-medium text-gray-700 mb-1">Address:</label>
+              <input type="text" placeholder="Your Address" className="w-full border rounded-lg p-2 focus:outline-none focus:ring-1 focus:ring-green-400" />
+            </div>
+          )}
+        </div>
+
+        {/* Pricing & Checkout */}
+        <div className="mt-6 border-t pt-4 space-y-2">
+          <div className="flex justify-between text-sm text-gray-600">
+            <span>Subtotal</span>
+            <span>0 MMK</span>
+          </div>
+          <div className="flex justify-between text-sm text-gray-600">
+            <span>Discount</span>
+            <span>-0 MMK</span>
+          </div>
+          <div className="flex justify-between font-bold text-lg border-t pt-2">
+            <span>Total</span>
+            <span>0 MMK</span>
+          </div>
+        </div>
+
+        <button className="w-full bg-[#8FBC8F] text-white font-bold py-3 rounded-lg mt-6 hover:bg-green-700 transition">
+          Check
+        </button>
+      </div>
+
+    </div>
+  );
+}
