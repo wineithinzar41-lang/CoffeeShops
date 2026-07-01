@@ -2,195 +2,151 @@ import {  useEffect, useState } from "react"
 import Navbar from "../Components/Navbar"
 import { type CartItem, type MenuFetch} from "../Types"
 import { useNavigate } from "react-router-dom";
+import { api } from "../api";
 import axios from "axios";
 
-
-
-
-
-
 const Order = () => {
-  // const [activeCategory, setActiveCategory] = useState("Coffee");
-  // const [activeCategor, setActiveCategor] = useState("IceCoffee");
-  // const [tea, setTea] = useState("TeaMatcha");
-  // const [cake, setCake] = useState("Cake");
   const [orderType, setOrderType] = useState('online');
-  const [ cart, setCart] = useState<CartItem[]>([])
-   const [username, setUsername] = useState("");
-   const [password, setPassword] = useState("");
-   const navigate = useNavigate();
+  const [cart, setCart] = useState<CartItem[]>(() => {
+    const saved = localStorage.getItem("cart");
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem("cart", JSON.stringify(cart));
+  }, [cart]);
+
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const navigate = useNavigate();
   const [products, setProducts] = useState<MenuFetch[]>([])
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerAddress, setCustomerAddress] = useState("");
   
-  //  const fetchData = async () => {
-  //   try {
-  //     const response = await fetch("http://localhost:3000/api/products");
-  //     const data = await response.json();
-  //     setProducts(data);
-  //   } catch (error) {
-  //     console.log(error)
-  //   }
-  //  }
-
-   useEffect(() => {
-  // Backend API ဆီကနေ ဒေတာလှမ်းတောင်းမယ်
-  fetch('http://localhost:3000/api/products') 
-    .then((res) => {
-      if (!res.ok) {
-        throw new Error('Network response was not ok');
-      }
-      return res.json(); // JSON အဖြစ်ပြောင်းမယ်
-    })
-    .then((data) => {
-      // 💡 အရေးကြီးဆုံးနေရာ - Backend က ကျလာတဲ့ data ကို console အရင်ရိုက်ကြည့်မယ်
-      console.log("Backend က ကျလာတဲ့ Data အစစ် ->", data); 
-      
-      // ရလာတဲ့ data ကို state ထဲ ထည့်ပေးလိုက်မယ်
-      setProducts(data); 
-    })
-    .catch((error) => {
-      console.error("Fetch လုပ်တာ Error တက်သွားတယ်ဗျာ ->", error);
-    });
-}, []); // dependency array ကို အလွတ်ပဲ ထားပါ
+  useEffect(() => {
+    // Fetch products from backend via centralized api client
+    api.get('/products')
+      .then((res) => {
+        console.log("Backend Product Data ->", res.data); 
+        setProducts(res.data); 
+      })
+      .catch((error) => {
+        console.error("Fetch products error:", error);
+      });
+  }, []);
 
   const handleLogin = async () => {
-  try {
-    const res = await fetch("http://localhost:3000/api/auth/login", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      credentials: "include",
-      body: JSON.stringify({
+    try {
+      const res = await api.post("/auth/login", {
         username,
         password,
-      }),
+      });
+
+      console.log("Login successful:", res.data);
+      navigate("/admin");
+    } catch (err) {
+      console.error("Login failed:", err);
+      if (axios.isAxiosError(err) && err.response) {
+        alert(err.response.data.message);
+      } else {
+        alert("An error occurred during login.");
+      }
+    }
+  };
+
+  const addToCart = (item: MenuFetch) => {
+    setCart((prev) => {
+      const exist = prev.find((cartItem) => cartItem._id === item._id);
+
+      if (exist) {
+        return prev.map((cartItem) =>
+          cartItem._id === item._id
+            ? { ...cartItem, quantity: cartItem.quantity + 1 }
+            : cartItem
+        );
+      }
+
+      return [...prev, { ...item, quantity: 1 }];
     });
+  };
 
-    const data = await res.json();
-
-    console.log(data);
-
-    if (res.ok) {
-      
-      navigate("/admin")
-    } else {
-      alert(data.message);
-    }
-  } catch (err) {
-    console.log(err);
-  }
-};
-
-const addToCart = (item: MenuFetch) => {
-
-
-  setCart((prev) => {
-    const exist = prev.find((cartItem) => cartItem._id === item._id);
-
-    if (exist) {
-      return prev.map((cartItem) =>
-        cartItem._id === item._id
-          ? { ...cartItem, quantity: cartItem.quantity + 1 }
-          : cartItem
-      );
-    }
-
-    return [...prev, { ...item, quantity: 1 }];
-  });
-};
-
-const increaseQty = (id: number) => {
-  setCart((prev) =>
-    prev.map((item) =>
-      item._id === id
-        ? { ...item, quantity: item.quantity + 1 }
-        : item
-    )
-  );
-};
-
-const decreaseQty = (id: number) => {
-  setCart((prev) =>
-    prev
-      .map((item) =>
+  const increaseQty = (id: string) => {
+    setCart((prev) =>
+      prev.map((item) =>
         item._id === id
-          ? { ...item, quantity: item.quantity - 1 }
+          ? { ...item, quantity: item.quantity + 1 }
           : item
       )
-      .filter((item) => item.quantity > 0)
-  );
-};
-
-const removeItem = (id: number) => {
-  setCart((prev) => prev.filter((item) => item._id !== id));
-};
-
-const totalPrice = cart.reduce(
-  (total, item) => total + item.price * item.quantity,
-  0
-);
-
-
-// const filteredData =
-//   activeCategory === "Coffee"
-//     ? Coffee
-//     : Coffee.filter(
-//         (item) => item.category === activeCategory
-//       );
-
-  //     const filteredMatah =
-  // activeCategor === "IceCoffee"
-  //   ? IceCoffee
-  //   : IceCoffee.filter(
-  //       (item) => item.category === activeCategor
-  //     );
-  //         const filteredTeaMatcha =
-  // tea === "TeaMatcha"
-  //   ? TeaMatcha
-  //   : TeaMatcha.filter(
-  //       (item) => item.category === tea
-  //     );
-
-  //      const filteredCake =
-  // cake === "Cake"
-  //   ? Cake
-  //   : Cake.filter(
-  //       (item) => item.category === cake
-  //     );
-
-const handleCheck = async () => {
-  try {
-    const orderData = {
-      items: cart.map((item) => ({
-        product: item._id,
-        quantity: item.quantity,
-      })),
-      customerDetails: {
-        name:customerName,
-        phone:customerPhone,
-        address:orderType === 'on-shop' ? 'On-Shop Order' : customerAddress,
-      },
-    };
-
-    const res = await axios.post(
-      "http://localhost:5000/api/orders",
-      orderData
     );
+  };
 
-    console.log(res.data);
-    alert("Order Success");
+  const decreaseQty = (id: string) => {
+    setCart((prev) =>
+      prev
+        .map((item) =>
+          item._id === id
+            ? { ...item, quantity: item.quantity - 1 }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
+  };
 
-  }catch (err) {
-  if (axios.isAxiosError(err)) {
-    console.log(err.response?.data);
-  } else {
-    console.log(err);
-  }
-}
-};
+  const removeItem = (id: string) => {
+    setCart((prev) => prev.filter((item) => item._id !== id));
+  };
+
+  const totalPrice = cart.reduce(
+    (total, item) => total + item.price * item.quantity,
+    0
+  );
+
+  const handleCheck = async () => {
+    if (cart.length === 0) {
+      alert("Your basket is empty.");
+      return;
+    }
+    if (!customerName) {
+      alert("Please enter your name or table number.");
+      return;
+    }
+    if (orderType === 'online' && (!customerPhone || !customerAddress)) {
+      alert("Please enter your phone number and address for delivery.");
+      return;
+    }
+
+    try {
+      const orderData = {
+        items: cart.map((item) => ({
+          product: item._id,
+          quantity: item.quantity,
+        })),
+        customerDetails: {
+          name: customerName,
+          // Backend requires phone and address. If on-shop, send placeholder values.
+          phone: orderType === 'on-shop' ? 'N/A' : customerPhone,
+          address: orderType === 'on-shop' ? 'On-Shop Order' : customerAddress,
+        },
+      };
+
+      const res = await api.post("/orders", orderData);
+
+      console.log("Order placed successfully:", res.data);
+      alert("Order placed successfully!");
+      setCart([]);
+      setCustomerName("");
+      setCustomerPhone("");
+      setCustomerAddress("");
+    } catch (err) {
+      console.error("Order error:", err);
+      if (axios.isAxiosError(err) && err.response) {
+        alert("Failed to place order: " + err.response.data.message);
+      } else {
+        alert("Failed to place order.");
+      }
+    }
+  };
 
   return (
  

@@ -1,6 +1,6 @@
 
- export interface MenuFetch {
-  _id:number;
+export interface MenuFetch {
+  _id:string;
   category:string;
   name:string;
   price:number;

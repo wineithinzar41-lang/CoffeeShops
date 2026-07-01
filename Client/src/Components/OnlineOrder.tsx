@@ -21,21 +21,21 @@ const OnlineOrder = () => {
     //   });
     // };
     
-    const increaseQty = (id: number) => {
+    const increaseQty = (id: string) => {
       setCart((prev) =>
         prev.map((item) =>
-          item.id === id
+          item._id === id
             ? { ...item, quantity: item.quantity + 1 }
             : item
         )
       );
     };
     
-    const decreaseQty = (id: number) => {
+    const decreaseQty = (id: string) => {
       setCart((prev) =>
         prev
           .map((item) =>
-            item.id === id
+            item._id === id
               ? { ...item, quantity: item.quantity - 1 }
               : item
           )
@@ -43,8 +43,8 @@ const OnlineOrder = () => {
       );
     };
     
-    const removeItem = (id: number) => {
-      setCart((prev) => prev.filter((item) => item.id !== id));
+    const removeItem = (id: string) => {
+      setCart((prev) => prev.filter((item) => item._id !== id));
     };
     
     const totalPrice = cart.reduce(
@@ -64,7 +64,7 @@ cart.length===0?
 cart.map((item)=>(
 
 <div
-key={item.id}
+key={item._id}
 className="flex gap-4 border-b py-2 mx-3"
 >
 
@@ -82,7 +82,7 @@ className="w-15 h-15 rounded-lg object-cover"
 <div className="flex gap-2 ">
 
 <button
-onClick={()=>decreaseQty(item.id)}
+onClick={()=>decreaseQty(item._id)}
 >
 -
 </button>
@@ -90,7 +90,7 @@ onClick={()=>decreaseQty(item.id)}
 <span>{item.quantity}</span>
 
 <button
-onClick={()=>increaseQty(item.id)}
+onClick={()=>increaseQty(item._id)}
 >
 +
 </button>
@@ -100,7 +100,7 @@ onClick={()=>increaseQty(item.id)}
 </div>
 
 <button
-onClick={()=>removeItem(item.id)}
+onClick={()=>removeItem(item._id)}
 >
 🗑️
 </button>

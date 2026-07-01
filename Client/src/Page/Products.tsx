@@ -1,12 +1,40 @@
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Navbar from '../Components/Navbar'
 import { useNavigate } from 'react-router-dom';
+import { api } from '../api';
 
 const Products = () => {
   const navigate = useNavigate();
-  const [count,setCount] = useState(0);
-    const [errorAlert,setErrorAlert] = useState("");
+  const [count, setCount] = useState(1);
+  const [errorAlert, setErrorAlert] = useState("");
+  const [products, setProducts] = useState<any[]>([]);
+
+  useEffect(() => {
+    api.get("/products")
+      .then(res => setProducts(res.data))
+      .catch(err => console.error("Failed to fetch products:", err));
+  }, []);
+
+  const addToBasketByName = (name: string, quantity: number = 1) => {
+    const dbProduct = products.find(p => p.name.toLowerCase().trim() === name.toLowerCase().trim());
+    if (!dbProduct) {
+      alert(`"${name}" is not available in the store database yet. Please run DB Seeder or add it in Admin panel.`);
+      return;
+    }
+    
+    const saved = localStorage.getItem("cart");
+    const cart: any[] = saved ? JSON.parse(saved) : [];
+    
+    const existIdx = cart.findIndex(item => item._id === dbProduct._id);
+    if (existIdx > -1) {
+      cart[existIdx].quantity += quantity;
+    } else {
+      cart.push({ ...dbProduct, quantity });
+    }
+    localStorage.setItem("cart", JSON.stringify(cart));
+    alert(`${dbProduct.name} added to your basket!`);
+  };
 
   const increaseCount = () => {
     if (count < 10 ) {
@@ -18,11 +46,11 @@ const Products = () => {
   }
 
    const decreaseCount = () => {
-    if (count > 0 ) {
+    if (count > 1 ) {
         setCount(count - 1)
       
     }else{
-        setErrorAlert("You can't decrease less than 0")
+        setErrorAlert("You can't decrease less than 1")
     }
   }
  
@@ -102,7 +130,7 @@ const Products = () => {
                   increaseCount()
                 }
               } className="btn">+</div>
-              <div className="btn bg-amber-700">Add to Basket</div>
+              <div onClick={() => addToBasketByName("Matcha Dream", count)} className="btn bg-amber-700 cursor-pointer">Add to Basket</div>
               <img className='h-5' src="https://cdn-icons-png.flaticon.com/128/1077/1077035.png" alt="img" />
              </div>
              <div className="pt-3 font-semibold text-red-500">{errorAlert}</div>
@@ -144,7 +172,7 @@ const Products = () => {
              </div>
              <div className="flex justify-between mx-5 mb-4">
                 <p className="font-bold">$7.49</p>
-                <div className='btn bg-amber-800 btn-sm rounded-4xl text-white font-bold'>+</div>
+                <div onClick={() => addToBasketByName("Cappuccino")} className='btn bg-amber-800 btn-sm rounded-4xl text-white font-bold cursor-pointer'>+</div>
               </div>
                 </div>
 
@@ -159,14 +187,14 @@ const Products = () => {
              </div>
              <div className="flex justify-between mx-5 mb-4">
                 <p className="font-bold">$6.49</p>
-                <div className='btn bg-amber-800 btn-sm rounded-4xl text-white font-bold'>+</div>
+                <div onClick={() => addToBasketByName("Americano")} className='btn bg-amber-800 btn-sm rounded-4xl text-white font-bold cursor-pointer'>+</div>
               </div>
                 </div>
 
                 {/* card 3 */}
                 <div className="border hover:-translate-1 transition-all border-white md:w-70 md:col-span-3 col-span-6  rounded-2xl shadow-2xl">
                   <img className='h-50 w-70 object-cover  rounded-2xl' src="https://th.bing.com/th/id/OIP.qrVM4Qvud7UfURstoDKO-wHaEO?w=321&h=183&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3" alt="img" />
-                  <p className="text-lg pl-4 font-semibold">Chocolate Coffee Bliss</p>
+                  <p className="text-lg pl-4 font-semibold">Mocha</p>
                   <div className="flex text-center items-center pl-4 gap-4">
               <img className='h-12' src="https://cdn-icons-png.flaticon.com/128/11906/11906616.png" alt="img" />
               <p className=''>4.7</p>
@@ -174,14 +202,14 @@ const Products = () => {
              </div>
              <div className="flex justify-between mx-5 mb-4">
                 <p className="font-bold">$7.99</p>
-                <div className='btn bg-amber-800 btn-sm rounded-4xl text-white font-bold'>+</div>
+                <div onClick={() => addToBasketByName("Mocha")} className='btn bg-amber-800 btn-sm rounded-4xl text-white font-bold cursor-pointer'>+</div>
               </div>
                 </div>
 
                 {/* card 4 */}
                 <div className="border hover:-translate-1 transition-all border-white md:w-70 md:col-span-3 col-span-6  rounded-2xl shadow-2xl">
                   <img className='h-50 w-70 object-cover  rounded-2xl' src="https://th.bing.com/th/id/OIP.rHKPvgeIyehqG4apDXjExwHaJo?w=208&h=271&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3https://th.bing.com/th/id/OIP.rHKPvgeIyehqG4apDXjExwHaJo?w=208&h=271&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3" alt="img" />
-                  <p className="text-lg pl-4 font-semibold">Vanilla Latte</p>
+                  <p className="text-lg pl-4 font-semibold">Latte</p>
                   <div className="flex text-center items-center pl-4 gap-4">
               <img className='h-12' src="https://cdn-icons-png.flaticon.com/128/11906/11906616.png" alt="img" />
               <p className=''>4.9</p>
@@ -189,7 +217,7 @@ const Products = () => {
              </div>
              <div className="flex justify-between mx-5 mb-4">
                 <p className="font-bold">$8.49</p>
-                <div className='btn bg-amber-800 btn-sm rounded-4xl text-white font-bold'>+</div>
+                <div onClick={() => addToBasketByName("Latte")} className='btn bg-amber-800 btn-sm rounded-4xl text-white font-bold cursor-pointer'>+</div>
               </div>
                 </div>
                 
@@ -218,7 +246,7 @@ const Products = () => {
            {/* card small caegories */}
            <div className="grid grid-cols-12 gap-2 container mx-auto">
             {/* card1 */}
-            <div className="flex border hover:-translate-1 transition-all md:w-63 rounded-2xl col-span-6 md:col-span-3 shadow-2xl border-white">
+            <div onClick={() => addToBasketByName("Cold Brew")} className="flex border hover:-translate-1 transition-all md:w-63 rounded-2xl col-span-6 md:col-span-3 shadow-2xl border-white cursor-pointer">
               <img className='h-20 p-2' src="https://th.bing.com/th/id/OIP.W4NEL7yowcdS7W1u56OWDAHaFj?w=186&h=140&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3" alt="img" />
                <div className="flex flex-col p-1">
                 <p className='text-md font-bold'>Salted Caramel Cold Brew</p>
@@ -226,7 +254,7 @@ const Products = () => {
                </div>
             </div>
               {/* card2 */}
-            <div className="flex border hover:-translate-1 transition-all md:w-55 rounded-2xl col-span-6 md:col-span-3 shadow-2xl border-white">
+            <div onClick={() => addToBasketByName("Hazelnut Latte")} className="flex border hover:-translate-1 transition-all md:w-55 rounded-2xl col-span-6 md:col-span-3 shadow-2xl border-white cursor-pointer">
               <img className='h-20 p-2' src="https://tse4.mm.bing.net/th/id/OIP.y5GBI3Gl9y3G9lBKF4CMFwHaFE?pid=ImgDet&w=60&h=60&c=7&dpr=1.3&rs=1&o=7&rm=3" alt="img" />
                <div className="flex flex-col p-1">
                 <p className='text-md font-bold'>Hazelnut Latte</p>
@@ -234,15 +262,15 @@ const Products = () => {
                </div>
             </div>
               {/* card3 */}
-            <div className="flex border hover:-translate-1 transition-all md:w-63 rounded-2xl col-span-6 md:col-span-3 shadow-2xl border-white">
+            <div onClick={() => addToBasketByName("Iced Americano")} className="flex border hover:-translate-1 transition-all md:w-63 rounded-2xl col-span-6 md:col-span-3 shadow-2xl border-white cursor-pointer">
               <img className='h-20 p-2' src="https://th.bing.com/th/id/OIP.ALuLTmLnVUt8sXQdmgiocQHaDt?w=278&h=175&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3" alt="img" />
                <div className="flex flex-col p-1">
-                <p className='text-md font-bold'>Ice Amer icano</p>
+                <p className='text-md font-bold'>Ice Americano</p>
                 <p className="p-1 text-amber-800">$6.99</p>
                </div>
             </div>
               {/* card4 */}
-            <div className="flex border hover:-translate-1 transition-all md:w-63 rounded-2xl col-span-6 md:col-span-3 shadow-2xl border-white">
+            <div onClick={() => addToBasketByName("Matcha Latte")} className="flex border hover:-translate-1 transition-all md:w-63 rounded-2xl col-span-6 md:col-span-3 shadow-2xl border-white cursor-pointer">
               <img className='h-20 p-2' src="https://th.bing.com/th/id/OIP.JEKQdmcGDJIcjogMJy17UgHaE8?w=280&h=187&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3" alt="img" />
                <div className="flex flex-col p-1">
                 <p className='text-md font-bold'>Matcha Latte</p>

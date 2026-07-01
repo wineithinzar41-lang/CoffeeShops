@@ -1,661 +1,722 @@
-import Navbar from "../Components/Navbar"
-import { PieChart, Pie, Cell } from "recharts";
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-} from "recharts";
-import { Wallet, CalendarDays, ChartNoAxesCombined } from "lucide-react";
+import Navbar from "../Components/Navbar";
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { api } from "../api";
+import { PieChart, Pie, Cell, ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from "recharts";
+import { Wallet, Coffee, Users, ShoppingBag, Plus, Edit, Trash } from "lucide-react";
+import axios from "axios";
 
-// 💡 ဖိုင်ရဲ့ အပေါ်ဆုံးနားမှာ ထည့်ပေးပါ
-interface OrderFor {
+interface Product {
   _id: string;
+  name: string;
+  category: string;
+  price: number;
+  image: string;
+  description: string;
+}
+
+interface OrderItem {
+  product: {
+    _id: string;
+    name: string;
+    price: number;
+    category: string;
+  } | null;
+  quantity: number;
+}
+
+interface Order {
+  _id: string;
+  sessionId: string;
+  items: OrderItem[];
+  totalPrice: number;
   customerDetails: {
     name: string;
-    phone?: string;
-    address?: string;
+    phone: string;
+    address: string;
   };
-  items: Array<{
-    product: {
-      name: string;
-    };
-    quantity: number;
-  }>;
-  totalPrice: number;
   status: string;
+  createdAt: string;
 }
 
 const Admin = () => {
+  const navigate = useNavigate();
+  const [activeTab, setActiveTab] = useState<"dashboard" | "products">("dashboard");
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+  const [username, setUsername] = useState("");
+  
+  // Dashboard states
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [stats, setStats] = useState({
+    totalSales: 0,
+    totalOrders: 0,
+    totalCustomers: 0,
+    bestSeller: "N/A"
+  });
 
-const [orders, setOrders] = useState<OrderFor[]>([])
+  // Product Management states
+  const [products, setProducts] = useState<Product[]>([]);
+  const [isProductModalOpen, setIsProductModalOpen] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  
+  // Product Form states
+  const [prodName, setProdName] = useState("");
+  const [prodCategory, setProdCategory] = useState("coffee");
+  const [prodPrice, setProdPrice] = useState("");
+  const [prodImage, setProdImage] = useState("");
+  const [prodDescription, setProdDescription] = useState("");
 
-// ဒီ function ကို async ပြောင်းလိုက်ပါ
+  // Check auth on mount
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        const res = await api.get("/auth/check");
+        if (res.data.authenticated) {
+          setIsAuthenticated(true);
+          setUsername(res.data.username);
+          // Fetch data after successful auth
+          fetchDashboardData();
+          fetchProductsData();
+        } else {
+          setIsAuthenticated(false);
+        }
+      } catch (err) {
+        console.error("Auth check failed:", err);
+        setIsAuthenticated(false);
+      }
+    };
+    checkAuth();
+  }, []);
 
-
-useEffect(() => {
-   const token = localStorage.getItem("token");
-  const getOrders = async () => {
+  const fetchDashboardData = async () => {
     try {
-      const res = await fetch("http://localhost:3000/api/orders", {headers:{Authorization:`Bearer ${token}`}});
-
-      const data = await res.json();
-      setOrders(Array.isArray(data) ? data :[]); // ကိုယ်ပေးထားတဲ့ state set function နာမည်ထည့်ပါ
-      console.log(token)
+      const res = await api.get("/orders");
+      const fetchedOrders: Order[] = res.data;
+      setOrders(fetchedOrders);
+      calculateStats(fetchedOrders);
     } catch (err) {
-      console.error(err);
+      console.error("Failed to fetch orders:", err);
     }
-  };   
+  };
 
-  getOrders();
-}, []); // [] ပါတာ သေချာပါစေ
+  const fetchProductsData = async () => {
+    try {
+      const res = await api.get("/products");
+      setProducts(res.data);
+    } catch (err) {
+      console.error("Failed to fetch products:", err);
+    }
+  };
 
-  const data = [
-  { day: "Mon", thisWeek: 350, lastWeek: 220 },
-  { day: "Tue", thisWeek: 470, lastWeek: 300 },
-  { day: "Wed", thisWeek: 390, lastWeek: 250 },
-  { day: "Thu", thisWeek: 520, lastWeek: 380 },
-  { day: "Fri", thisWeek: 410, lastWeek: 240 },
-  { day: "Sat", thisWeek: 450, lastWeek: 320 },
-  { day: "Sun", thisWeek: 610, lastWeek: 520 },
-  ]
-  const data2 = [
-  { name: "Latte", value: 40, count: 17, color: "#8B4513" },
-  { name: "Cappuccino", value: 25, count: 11, color: "#F59E0B" },
-  { name: "Americano", value: 20, count: 8, color: "#22C55E" },
-  { name: "Mocha", value: 15, count: 6, color: "#3B82F6" },
-];
-const topSelling = [
-  {
-    id: 1,
-    name: "Latte",
-    sold: 120,
-    progress: 100,
-    image: "https://www.bing.com/th/id/OIP.rqnfCSX9RhfsyuTvU1hAHAHaE8?w=193&h=135&c=8&rs=1&qlt=90&o=6&dpr=1.3&pid=3.1&rm=2",
-  },
-  {
-    id: 2,
-    name: "Cappuccino",
-    sold: 95,
-    progress: 80,
-    image: "https://th.bing.com/th/id/OIP.N13wNf8AyURKWQd-8ZnlygHaF6?w=249&h=199&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3",
-  },
-  {
-    id: 3,
-    name: "Mocha",
-    sold: 70,
-    progress: 60,
-    image: "https://th.bing.com/th/id/OIP.kHtlVkZLR0VxUjoONREB4wHaJo?w=120&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3",
-  },
-];
-const recentOrders = [
-  {
-    id: "#1001",
-    customer: "John Smith",
-    drink: "Latte",
-    table: "T1",
-    amount: "$4.50",
-    status: "Completed",
-  },
-  {
-    id: "#1002",
-    customer: "Emma",
-    drink: "Cappuccino",
-    table: "T3",
-    amount: "$5.20",
-    status: "Pending",
-  },
-  {
-    id: "#1003",
-    customer: "William",
-    drink: "Mocha",
-    table: "T5",
-    amount: "$6.10",
-    status: "Completed",
-  },
-  {
-    id: "#1004",
-    customer: "Sophia",
-    drink: "Americano",
-    table: "T2",
-    amount: "$3.80",
-    status: "Cancelled",
-  },
-];
-const customers = [
-  {
-    id: 1,
-    name: "Emily Johnson",
-    email: "emily@gmail.com",
-    orders: 18,
-    image: "https://th.bing.com/th/id/OIP.ExbVpyoIOK1JyJbx-Yl_BwHaE8?w=270&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3",
-  },
-  {
-    id: 2,
-    name: "Michael Brown",
-    email: "michael@gmail.com",
-    orders: 15,
-    image: "https://th.bing.com/th/id/OIP.hYU4qqsq-jzApR4onExbgAHaKl?w=115&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3",
-  },
-  {
-    id: 3,
-    name: "Sophia Wilson",
-    email: "sophia@gmail.com",
-    orders: 12,
-    image: "https://th.bing.com/th/id/OIP.uH1rNNrZSuYYJiQ7L7XngwHaLL?w=128&h=193&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3",
-  },
-  {
-    id: 4,
-    name: "David Miller",
-    email: "david@gmail.com",
-    orders: 10,
-    image: "https://th.bing.com/th/id/OIP.sn2xDh1EblAzntgi43cGCQHaE8?w=266&h=180&c=7&r=0&o=7&dpr=1.3&pid=1.7&rm=3",
-  },
-];
+  const calculateStats = (allOrders: Order[]) => {
+    const totalOrders = allOrders.length;
+    
+    // Total Revenue of non-cancelled orders
+    const totalSales = allOrders
+      .filter(o => o.status !== "Cancelled")
+      .reduce((sum, o) => sum + o.totalPrice, 0);
 
-const footerStats = [
-  {
-    title: "Today's Revenue",
-    amount: "$580",
-    growth: "+15.6%",
-    text: "from yesterday",
-    icon: <Wallet size={34} />,
-  },
-  {
-    title: "Monthly Revenue",
-    amount: "$12,450",
-    growth: "+18.2%",
-    text: "from last month",
-    icon: <CalendarDays size={34} />,
-  },
-  {
-    title: "Total Income",
-    amount: "$45,230",
-    growth: "+20.5%",
-    text: "from last month",
-    icon: <ChartNoAxesCombined size={34} />,
-  },
-];
+    // Unique customers based on phone number
+    const uniquePhones = new Set(allOrders.map(o => o.customerDetails.phone));
+    const totalCustomers = uniquePhones.size;
+
+    // Calculate Best Seller
+    const productQuantities: { [key: string]: number } = {};
+    allOrders.forEach(order => {
+      order.items.forEach(item => {
+        if (item.product) {
+          const name = item.product.name;
+          productQuantities[name] = (productQuantities[name] || 0) + item.quantity;
+        }
+      });
+    });
+
+    let bestSeller = "N/A";
+    let maxQty = 0;
+    Object.entries(productQuantities).forEach(([name, qty]) => {
+      if (qty > maxQty) {
+        maxQty = qty;
+        bestSeller = name;
+      }
+    });
+
+    setStats({
+      totalSales,
+      totalOrders,
+      totalCustomers,
+      bestSeller
+    });
+  };
+
+  // Update Order Status
+  const handleStatusChange = async (orderId: string, newStatus: string) => {
+    try {
+      const res = await api.patch(`/orders/${orderId}/status`, { status: newStatus });
+      console.log("Status updated successfully:", res.data);
+      // Update local state
+      setOrders(prev =>
+        prev.map(o => (o._id === orderId ? { ...o, status: newStatus } : o))
+      );
+      // Recalculate stats with the updated list
+      const updatedOrders = orders.map(o => (o._id === orderId ? { ...o, status: newStatus } : o));
+      calculateStats(updatedOrders);
+    } catch (err) {
+      console.error("Failed to update status:", err);
+      alert("Failed to update order status.");
+    }
+  };
+
+  // Open Modal to Add Product
+  const openAddModal = () => {
+    setEditingProduct(null);
+    setProdName("");
+    setProdCategory("coffee");
+    setProdPrice("");
+    setProdImage("");
+    setProdDescription("");
+    setIsProductModalOpen(true);
+  };
+
+  // Open Modal to Edit Product
+  const openEditModal = (product: Product) => {
+    setEditingProduct(product);
+    setProdName(product.name);
+    setProdCategory(product.category);
+    setProdPrice(product.price.toString());
+    setProdImage(product.image);
+    setProdDescription(product.description);
+    setIsProductModalOpen(true);
+  };
+
+  // Save Product (Create or Update)
+  const handleSaveProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!prodName || !prodPrice || !prodImage || !prodDescription) {
+      alert("All fields are required.");
+      return;
+    }
+
+    const priceNum = parseFloat(prodPrice);
+    if (isNaN(priceNum) || priceNum <= 0) {
+      alert("Price must be a valid positive number.");
+      return;
+    }
+
+    const productData = {
+      name: prodName.trim(),
+      category: prodCategory,
+      price: priceNum,
+      image: prodImage.trim(),
+      description: prodDescription.trim()
+    };
+
+    try {
+      if (editingProduct) {
+        // Edit existing product
+        const res = await api.put(`/products/${editingProduct._id}`, productData);
+        console.log("Product updated:", res.data);
+        alert("Product updated successfully!");
+        setProducts(prev => prev.map(p => (p._id === editingProduct._id ? res.data : p)));
+      } else {
+        // Create new product
+        const res = await api.post("/products", productData);
+        console.log("Product created:", res.data);
+        alert("Product added successfully!");
+        setProducts(prev => [...prev, res.data]);
+      }
+      setIsProductModalOpen(false);
+    } catch (err) {
+      console.error("Save product error:", err);
+      if (axios.isAxiosError(err) && err.response) {
+        alert(err.response.data.message);
+      } else {
+        alert("Failed to save product.");
+      }
+    }
+  };
+
+  // Delete Product
+  const handleDeleteProduct = async (productId: string) => {
+    if (!confirm("Are you sure you want to delete this product?")) return;
+    try {
+      const res = await api.delete(`/products/${productId}`);
+      console.log("Product deleted:", res.data);
+      alert("Product deleted successfully.");
+      setProducts(prev => prev.filter(p => p._id !== productId));
+    } catch (err) {
+      console.error("Delete product error:", err);
+      alert("Failed to delete product.");
+    }
+  };
+
+  // Generate charts data
+  const getSalesChartData = () => {
+    const weekdayMap = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const dailySales: { [key: string]: number } = {
+      Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0, Sun: 0
+    };
+
+    orders.filter(o => o.status !== "Cancelled").forEach(order => {
+      const date = new Date(order.createdAt);
+      const dayName = weekdayMap[date.getDay()];
+      dailySales[dayName] = (dailySales[dayName] || 0) + order.totalPrice;
+    });
+
+    return Object.entries(dailySales).map(([day, amount]) => ({
+      day,
+      Sales: amount
+    }));
+  };
+
+  const getPopularDrinksData = () => {
+    const productCounts: { [key: string]: number } = {};
+    orders.filter(o => o.status !== "Cancelled").forEach(order => {
+      order.items.forEach(item => {
+        if (item.product) {
+          productCounts[item.product.name] = (productCounts[item.product.name] || 0) + item.quantity;
+        }
+      });
+    });
+
+    const colors = ["#8B4513", "#F59E0B", "#22C55E", "#3B82F6", "#EC4899", "#A855F7"];
+    return Object.entries(productCounts)
+      .slice(0, 6)
+      .map(([name, count], index) => ({
+        name,
+        value: count,
+        color: colors[index % colors.length]
+      }));
+  };
+
+  const salesChartData = getSalesChartData();
+  const popularDrinksData = getPopularDrinksData();
+
+  if (isAuthenticated === null) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-base-100">
+        <span className="loading loading-spinner loading-lg text-amber-800"></span>
+      </div>
+    );
+  }
+
+  if (isAuthenticated === false) {
+    return (
+      <div className="min-h-screen flex flex-col justify-center items-center bg-base-100 p-6">
+        <Navbar />
+        <div className="card w-96 bg-base-200 shadow-xl p-8 text-center mt-20 border border-amber-800/20">
+          <Coffee className="w-16 h-16 mx-auto text-amber-800 animate-bounce" />
+          <h2 className="text-2xl font-bold mt-4 text-amber-900">Admin Authentication Required</h2>
+          <p className="text-gray-500 mt-2 text-sm leading-relaxed">
+            You are not currently logged in as an administrator. Please head to the footer of the Order page to sign in.
+          </p>
+          <button
+            onClick={() => navigate("/order")}
+            className="btn btn-warning bg-amber-800 hover:bg-amber-950 text-white border-0 mt-6 rounded-xl w-full"
+          >
+            Go to Order Page
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="container mx-auto shadow-2xl">  
-          <Navbar/>
-      {/* two title */}
-      <div className="flex items-center justify-between pt-23 text-xl font-semibold mx-5 ">
-        <p className="">Welcome back,Admin!👏</p>
-        <img className="h-8" src="https://cdn-icons-png.flaticon.com/128/3219/3219300.png" alt="img" />
-      </div>
-      {/* four cards */}
-      <div className="flex gap-3 mt-5 justify-center container mx-5">
-        {/* first card */}
-        <div className="flex gap-5 items-center p-5 w-68 bg-white shadow-2xl rounded-2xl">
-          <img className="h-10" src="https://cdn-icons-png.flaticon.com/128/554/554476.png" alt="img" />
-          <div className="flex flex-col ">
-            <p className="font-semibold">Today Sale</p>
-            <p className="font-bold">$ 580</p>
-            <div className="flex items-center gap-3">
-              <p className="text-emerald-700 font-semibold">+15.6%</p>
-              <p className="">from yesterday</p>
-            </div>
-          </div> 
-        </div>
-        {/* second card */}
-        <div className="flex gap-5 items-center p-5 w-68 bg-white shadow-2xl rounded-2xl">
-          <img className="h-10" src="https://cdn-icons-png.flaticon.com/128/9634/9634945.png" alt="img" />
-          <div className="flex flex-col ">
-            <p className="font-semibold">Order</p>
-            <p className="font-bold"><samp className="text-2xl">42</samp>Order</p>
-            <div className="flex items-center gap-3">
-              <p className="text-emerald-700 font-semibold">+12.6%</p>
-              <p className="">from yesterday</p>
-            </div>
-          </div> 
-        </div>
-        {/* third card */}
-        <div className="flex gap-5 items-center p-5 w-68 bg-white shadow-2xl rounded-2xl">
-          <img className="h-10" src="https://cdn-icons-png.flaticon.com/128/554/554476.png" alt="img" />
-          <div className="flex flex-col ">
-            <p className="font-semibold">Customer</p>
-            <p className="font-bold"><samp className="text-2xl">21</samp>People</p>
-            <div className="flex items-center gap-3">
-              <p className="text-emerald-700 font-semibold">+5.0%</p>
-              <p className="">from yesterday</p>
-            </div>
-          </div> 
-        </div>
-        {/* 4 card */}
-        <div className="flex gap-5 items-center p-5 w-68 bg-white shadow-2xl rounded-2xl">
-          <img className="h-10" src="https://cdn-icons-png.flaticon.com/128/7909/7909877.png" alt="img" />
-          <div className="flex flex-col ">
-            <p className="font-semibold">Best Seller</p>
-            <p className="font-bold">Latte</p>
-            <div className="flex items-center gap-3">
-              {/* <p className="text-emerald-700 font-semibold"></p> */}
-              <p className="">120 Cups Sold</p>
-            </div>
-          </div> 
-        </div>
-      </div>
-      {/* Recharts cards */}
-      <div className="mt-8 flex gap-10 ">
-        {/* card 1 */}
-         <div className="w-[30%] shadow-2xl ml-5 rounded-2xl border border-pink-300">
-                <div className="bg-white rounded-2xl border border-pink-300 shadow-sm p-6">
-          {/* Header */}
-          <div className="flex items-center justify-between mb-6">
-            <div>
-              <h2 className="text-2xl font-bold text-gray-800">
-                Sales Overview
-              </h2>
-              <p className="text-sm text-gray-500">
-                Weekly sales statistics
-              </p>
-            </div>
-        
-            <select
-              className="border border-gray-200 rounded-lg px-4 py-2 text-sm outline-none
-              focus:ring-2 focus:ring-orange-400"
-            >
-              <option>This Week</option>
-              <option>Last Week</option>
-              <option>This Month</option>
-            </select>
-          </div>
-        
-          {/* Legend */}
-          <div className="flex items-center gap-8 mb-5">
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-0.75 bg-orange-500 rounded-full"></span>
-              <span className="text-sm text-gray-600">This Week</span>
-            </div>
-        
-            <div className="flex items-center gap-2">
-              <span className="w-8 h-0.75 border-t-2 border-dashed border-gray-400"></span>
-              <span className="text-sm text-gray-500">Last Week</span>
-            </div>
-          </div>
-        
-          {/* Chart Area */}
-          {/* <div className="h-46 w-41% rounded-xl bg-linear-to-b from-orange-50/40 to-white flex items-center justify-center border border-dashed border-orange-200">
-            <span className="text-gray-400">
-              📈 Recharts / Chart.js Here
-            </span>
-          </div> */}
-        </div>
-            <ResponsiveContainer width="90%" height={100}>
-            <LineChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" />
-              <XAxis dataKey="day" />
-              <YAxis />
-              <Tooltip />
-        
-              <Line
-                type="monotone"
-                dataKey="thisWeek"
-                stroke="#b45309"
-                strokeWidth={3}
-                dot={{ r: 4 }}
-              />
-        
-              <Line
-                type="monotone"
-                dataKey="lastWeek"
-                stroke="#cfcfcf"
-                strokeDasharray="5 5"
-                strokeWidth={2}
-                dot={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-            </div>
-            {/* cart 2 */}
-            <div className="w-[30%] shadow-2xl">
-              <div className="bg-white rounded-2xl border border-pink-300 shadow p-5 w-full h-90">
-
-  <h2 className="text-2xl font-bold text-gray-800">
-    Popular Drinks
-  </h2>
-
-  <div className="flex items-center justify-between h-67.5">
-
-    {/* Donut Chart */}
-    <div className="w-[55%] h-[80%] relative">
-
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={data2}
-            dataKey="value"
-            innerRadius={60}
-            outerRadius={95}
-            paddingAngle={3}
-          >
-            {data2.map((item, index) => (
-              <Cell key={index} fill={item.color} />
-            ))}
-          </Pie>
-        </PieChart>
-      </ResponsiveContainer>
-
-      {/* Center Text */}
-      <div className="absolute inset-0 flex flex-col justify-center items-center">
-        <h1 className="text-5xl font-bold">42</h1>
-        <p className="text-gray-500">Total</p>
-      </div>
-
-    </div>
-
-    {/* Legend */}
-    <div className="w-[45%] space-y-1">
-
-      {data2.map((item) => (
-        <div
-          key={item.name}
-          className="flex justify-between items-center"
-        >
-
-          <div className="flex items-center gap-1">
-            <span
-              className="w-4 h-4 rounded-full"
-              style={{ backgroundColor: item.color }}
-            ></span>
-
-            <span className="text-gray-700 font-medium">
-              {item.name}
-            </span>
-          </div>
-
-          <span className="text-gray-500">
-            {item.value}% ({item.count})
-         </span>
-
-        </div>
-      ))}
-
-    </div>
-
-  </div>
-
-</div>
-            </div>
-           {/* card 3 */}
-           <div className="shadow-2xl">
-            <div className="bg-white rounded-2xl shadow border border-pink-300 p-5 h-90">
-
-  {/* Header */}
-  <div className="flex justify-between items-center mb-6">
-    <h2 className="text-xl font-bold text-gray-800">
-      Top Selling Menu
-    </h2>
-
-    <button className="px-4 py-2 text-sm btn rounded-lg hover:bg-orange-50">
-      View All
-    </button>
-  </div>
-
-  {/* List */}
-  <div className="space-y-6">
-
-    {topSelling.map((item) => (
-      <div key={item.id} className="flex items-center gap-4">
-
-        {/* Rank */}
-        <span className="text-xl font-bold text-gray-700 w-6">
-          {item.id}
-        </span>
-
-        {/* Image */}
-        <img
-          src={item.image}
-          alt={item.name}
-          className="w-16 h-16 rounded-full object-cover "
-        />
-
-        {/* Content */}
-        <div className="flex-1">
-
-          <div className="flex justify-between mb-2">
-            <h3 className="font-semibold text-lg">
-              {item.name}
-            </h3>
-
-            <span className="text-gray-500 text-sm">
-              {item.sold} cups
-            </span>
-          </div>
-
-          {/* Progress */}
-          <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-            <div 
-           className="h-full bg-amber-700 rounded-full transition-all duration-1000" 
-           style={{ width: '${item.progress}%' }} 
-        />
-  </div>
-        </div>
-
-      </div>
-    ))}
-
-  </div>
-
-</div>
-
-           </div>
-      </div>
-       {/* Recent Orders */}
-       <div className="flex">
-        {/* card1 */}
-        <div className="w-[40%] ml-5 mt-5 shadow-2xl">
-          <div className="bg-white rounded-2xl shadow border border-pink-300 p-6">
-
-  {/* Header */}
-  <div className="flex items-center justify-between mb-6">
-    <div>
-      <h2 className="text-2xl font-bold text-gray-800">
-        Recent Orders
-      </h2>
-      <p className="text-gray-500 text-sm">
-        Latest customer orders
-      </p>
-    </div>
-
-    <button className="px-4 py-2 rounded-lg btn cursor-pointer hover:bg-orange-50 transition">
-      View All
-    </button>
-  </div>
-
-  {/* Table */}
-  <div className="overflow-x-auto">
-    <table className="w-full">
-
-      {/* <thead>
-        <tr className="border-b text-gray-500 text-sm">
-          <th className="text-left py-3">Order ID</th>
-          <th className="text-left py-3">Customer</th>
-          <th className="text-left py-3">Drink</th>
-          <th className="text-left py-3">Table</th>
-          <th className="text-left py-3">Amount</th>
-          <th className="text-left py-3">Status</th>
-        </tr>
-      </thead> */}
-
-      <tbody>
-{orders?.map((order) => (
-
-<tr key={order._id}>
-
-<td>{order.customerDetails.name}</td>
-
-<td>{order.items[0]?.product.name}</td>
-
-<td>{order.totalPrice} MMK</td>
-
-<td>{order.status}</td>
-
-</tr>
-
-))}
-</tbody>
-
-      <tbody id="check-btn">
-        {recentOrders.map((order) => (
-          <tr
-            key={order.id}
-            className="border-b hover:bg-orange-50 transition"
-          >
-            <td className="py-4 font-medium">{order.id}</td>
-
-            <td>{order.customer}</td>
-
-            <td>{order.drink}</td>
-
-            <td>{order.table}</td>
-
-            <td className="font-semibold text-amber-700">
-              {order.amount}
-            </td>
-
-            <td>
-            <span className={'px-3 py-1 rounded-full text-xs font-semibold ${order.status === "Completed" ? "bg-green-100 text-green-700" : order.status === "Pending" ? "bg-yellow-100 text-yellow-700" : "bg-red-100 text-red-700"}'}>{order.status}</span>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-
-    </table>
-  </div>
-
-</div>
-        </div>
-        {/* card 2 */}
-        <div className="ml-5 mt-5 w-[30%] shadow-2xl">
-          <div className="bg-white rounded-2xl shadow border border-pink-300 p-6 h-105">
-
-  {/* Header */}
-  <div className="flex justify-between items-center mb-6">
-    <div>
-      <h2 className="text-2xl font-bold text-gray-800">
-        Customers List
-      </h2>
-
-      <p className="text-sm text-gray-500">
-        Recent active customers
-      </p>
-    </div>
-
-    <button className="text-sm px-4 py-2 btn rounded-lg hover:bg-orange-50">
-      View All
-    </button>
-  </div>
-
-  {/* Customers */}
-  <div className="">
-
-    {customers.map((customer) => (
-      <div
-        key={customer.id}
-        className="flex items-center justify-between p-3 rounded-xl hover:bg-orange-50 transition"
-      >
-
-        <div className="flex items-center gap-4">
-
-          <img
-            src={customer.image}
-            alt={customer.name}
-            className="w-14 h-14 rounded-full object-cover border"
-          />
-
-          <div>
-            <h3 className="font-semibold text-gray-800">
-              {customer.name}
-            </h3>
-
-            <p className="text-sm text-gray-500">
-              {customer.email}
-            </p>
-          </div>
-
-        </div>
-
-        <div className="text-right">
-
-          <p className="font-bold text-amber-700">
-            {customer.orders}
-          </p>
-
-          <span className="text-xs text-gray-500">
-            Orders
-          </span>
-
-        </div>
-
-      </div>
-    ))}
-
-  </div>
-
-</div>
-        </div>
-        {/* card3 */}
-        <div className="border w-[30%] h-100 border-pink-300 rounded-2xl m-5 shadow-2xl">
-          <p className="text-xl font-semibold p-10">Top Selling Menu</p>
-        </div>
-       </div>
-       {/* Footer */}
-       <div className="">
-        <div className="bg-white rounded-2xl shadow border border-pink-300 p-6 mt-8">
-
-  <div className="grid grid-cols-1 md:grid-cols-3">
-
-    {footerStats.map((item, index) => (
-
-      <div
-        key={index}
-        className={'flex items-center gap-5 px-6 py-3 ${index !== footerStats.length -1 ? "md:border-r border-gray-200" : ""}'}>
-
-        {/* Icon */}
-        <div className="w-20 h-20 rounded-full bg-orange-50 flex items-center justify-center text-amber-700">
-          {item.icon}
-        </div>
-
-        {/* Text */}
+    <div className="container mx-auto p-4 min-h-screen bg-base-50">
+      <Navbar />
+
+      {/* Admin header */}
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between pt-24 pb-6 px-4 gap-4">
         <div>
-
-          <p className="text-gray-600 text-sm">
-            {item.title}
-          </p>
-
-          <h2 className="text-4xl font-bold text-gray-900 mt-1">
-            {item.amount}
-          </h2>
-
-          <p className="text-sm mt-2">
-            <span className="text-green-600 font-semibold">
-              {item.growth}
-            </span>
-
-            <span className="text-gray-500">
-              {" "}
-              {item.text}
-            </span>
-          </p>
-
+          <h1 className="text-3xl font-extrabold text-amber-950">Bo's Coffee Admin Panel</h1>
+          <p className="text-gray-500 mt-1 text-sm">Welcome back, Admin {username}! 👋 Manage orders and menu items.</p>
         </div>
-
+        
+        {/* Tab Selection */}
+        <div className="tabs tabs-box bg-base-200 p-1 rounded-xl shadow-inner border border-base-300">
+          <button
+            onClick={() => setActiveTab("dashboard")}
+            className={`tab rounded-lg px-6 py-2 transition-all font-semibold ${
+              activeTab === "dashboard" ? "bg-amber-800 text-white shadow" : "text-gray-600 hover:text-amber-900"
+            }`}
+          >
+            Dashboard
+          </button>
+          <button
+            onClick={() => setActiveTab("products")}
+            className={`tab rounded-lg px-6 py-2 transition-all font-semibold ${
+              activeTab === "products" ? "bg-amber-800 text-white shadow" : "text-gray-600 hover:text-amber-900"
+            }`}
+          >
+            Manage Products
+          </button>
+        </div>
       </div>
 
-    ))}
+      {activeTab === "dashboard" ? (
+        <div className="px-4">
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div className="flex items-center gap-5 p-6 bg-white shadow-lg rounded-2xl border border-gray-100 hover:-translate-y-1 transition-all duration-300">
+              <div className="p-3 bg-emerald-100 rounded-xl text-emerald-800">
+                <Wallet className="w-8 h-8" />
+              </div>
+              <div>
+                <p className="text-gray-500 text-sm font-semibold">Total Revenue</p>
+                <p className="text-xl font-black text-amber-950 mt-1">{stats.totalSales.toLocaleString()} MMK</p>
+              </div>
+            </div>
 
-  </div>
+            <div className="flex items-center gap-5 p-6 bg-white shadow-lg rounded-2xl border border-gray-100 hover:-translate-y-1 transition-all duration-300">
+              <div className="p-3 bg-amber-100 rounded-xl text-amber-800">
+                <ShoppingBag className="w-8 h-8" />
+              </div>
+              <div>
+                <p className="text-gray-500 text-sm font-semibold">Total Orders</p>
+                <p className="text-2xl font-black text-amber-950 mt-1">{stats.totalOrders} Orders</p>
+              </div>
+            </div>
 
-</div>
-       </div>
+            <div className="flex items-center gap-5 p-6 bg-white shadow-lg rounded-2xl border border-gray-100 hover:-translate-y-1 transition-all duration-300">
+              <div className="p-3 bg-blue-100 rounded-xl text-blue-800">
+                <Users className="w-8 h-8" />
+              </div>
+              <div>
+                <p className="text-gray-500 text-sm font-semibold">Customers</p>
+                <p className="text-2xl font-black text-amber-950 mt-1">{stats.totalCustomers} Unique</p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-5 p-6 bg-white shadow-lg rounded-2xl border border-gray-100 hover:-translate-y-1 transition-all duration-300">
+              <div className="p-3 bg-pink-100 rounded-xl text-pink-800">
+                <Coffee className="w-8 h-8" />
+              </div>
+              <div>
+                <p className="text-gray-500 text-sm font-semibold">Best Seller</p>
+                <p className="text-lg font-black text-amber-900 mt-1 truncate max-w-[150px]">{stats.bestSeller}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Charts Area */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-10">
+            {/* Sales Chart */}
+            <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100">
+              <h2 className="text-xl font-bold text-gray-800 mb-2">Weekly Sales Overview</h2>
+              <p className="text-gray-400 text-xs mb-4">Total revenue calculated day-by-day from active orders</p>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <LineChart data={salesChartData}>
+                    <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                    <XAxis dataKey="day" />
+                    <YAxis />
+                    <Tooltip formatter={(value) => [`${value} MMK`, 'Sales']} />
+                    <Line type="monotone" dataKey="Sales" stroke="#8B4513" strokeWidth={3} activeDot={{ r: 8 }} />
+                  </LineChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Popular Drinks */}
+            <div className="bg-white rounded-2xl p-6 shadow-lg border border-gray-100 flex flex-col md:flex-row items-center gap-6">
+              <div className="w-full md:w-[60%] h-64 relative flex justify-center items-center">
+                {popularDrinksData.length > 0 ? (
+                  <>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={popularDrinksData}
+                          dataKey="value"
+                          innerRadius={60}
+                          outerRadius={95}
+                          paddingAngle={3}
+                        >
+                          {popularDrinksData.map((item, index) => (
+                            <Cell key={index} fill={item.color} />
+                          ))}
+                        </Pie>
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div className="absolute flex flex-col justify-center items-center">
+                      <h1 className="text-3xl font-black text-amber-950">
+                        {popularDrinksData.reduce((acc, curr) => acc + curr.value, 0)}
+                      </h1>
+                      <p className="text-gray-400 text-xs">Items Sold</p>
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-gray-400 text-sm">No sales data available</p>
+                )}
+              </div>
+
+              <div className="w-full md:w-[40%] space-y-3">
+                <h3 className="text-lg font-bold text-gray-800 mb-2">Popular Drinks</h3>
+                {popularDrinksData.map((item) => (
+                  <div key={item.name} className="flex justify-between items-center text-sm">
+                    <div className="flex items-center gap-2">
+                      <span className="w-3.5 h-3.5 rounded-full" style={{ backgroundColor: item.color }}></span>
+                      <span className="text-gray-700 font-semibold">{item.name}</span>
+                    </div>
+                    <span className="text-gray-500 font-bold">{item.value} sold</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Orders Table */}
+          <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-10 overflow-hidden">
+            <h2 className="text-xl font-bold text-amber-950 mb-1">Recent Customer Orders</h2>
+            <p className="text-gray-500 text-xs mb-6">Manage statuses and track orders dynamically from the database.</p>
+
+            <div className="overflow-x-auto w-full">
+              <table className="table table-zebra w-full text-sm">
+                <thead>
+                  <tr className="border-b text-gray-600 bg-amber-50">
+                    <th className="py-3">Order ID</th>
+                    <th>Customer Name</th>
+                    <th>Items Ordered</th>
+                    <th>Delivery Type / Table</th>
+                    <th>Total Price</th>
+                    <th>Order Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="text-center py-10 text-gray-500 font-semibold">
+                        No orders found in the database.
+                      </td>
+                    </tr>
+                  ) : (
+                    orders.map((order) => (
+                      <tr key={order._id} className="hover:bg-amber-50/30 transition">
+                        <td className="font-mono text-xs text-gray-500">#{order._id.substring(order._id.length - 6)}</td>
+                        <td>
+                          <div className="font-bold text-gray-800">{order.customerDetails.name}</div>
+                          <div className="text-xs text-gray-400">{order.customerDetails.phone}</div>
+                        </td>
+                        <td>
+                          <div className="max-w-[200px] truncate space-y-1">
+                            {order.items.map((item, idx) => (
+                              <div key={idx} className="text-xs text-gray-700">
+                                • {item.product?.name || "Deleted Product"} <span className="font-black text-amber-800">x{item.quantity}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </td>
+                        <td>
+                          {order.customerDetails.address === "On-Shop Order" ? (
+                            <span className="badge badge-warning text-xs font-semibold rounded-lg">On-Shop (Table)</span>
+                          ) : (
+                            <div>
+                              <span className="badge badge-success text-xs font-semibold rounded-lg text-white mb-1">Online</span>
+                              <p className="text-xs text-gray-500 max-w-[150px] truncate" title={order.customerDetails.address}>
+                                {order.customerDetails.address}
+                              </p>
+                            </div>
+                          )}
+                        </td>
+                        <td className="font-bold text-amber-800">{order.totalPrice.toLocaleString()} MMK</td>
+                        <td>
+                          <select
+                            value={order.status}
+                            onChange={(e) => handleStatusChange(order._id, e.target.value)}
+                            className={`select select-sm select-bordered font-semibold rounded-lg ${
+                              order.status === "Delivered" ? "border-green-400 text-green-700 bg-green-50" :
+                              order.status === "Cancelled" ? "border-red-400 text-red-700 bg-red-50" :
+                              order.status === "Preparing" ? "border-blue-400 text-blue-700 bg-blue-50" :
+                              "border-yellow-400 text-yellow-700 bg-yellow-50"
+                            }`}
+                          >
+                            <option value="Pending">Pending</option>
+                            <option value="Preparing">Preparing</option>
+                            <option value="Delivered">Delivered</option>
+                            <option value="Cancelled">Cancelled</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="px-4">
+          {/* Products List & Operations */}
+          <div className="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 mb-10">
+            <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-6">
+              <div>
+                <h2 className="text-xl font-bold text-amber-950">Store Menu Items</h2>
+                <p className="text-gray-500 text-xs">Create, read, update, and delete menu items directly in MongoDB.</p>
+              </div>
+
+              <button
+                onClick={openAddModal}
+                className="btn btn-warning bg-amber-800 hover:bg-amber-900 text-white rounded-xl border-0 flex items-center gap-2"
+              >
+                <Plus className="w-5 h-5" />
+                Add New Product
+              </button>
+            </div>
+
+            {/* Products grid */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+              {products.map((product) => (
+                <div
+                  key={product._id}
+                  className="card card-compact bg-base-100 shadow-md border border-gray-100 hover:shadow-xl transition-all duration-300 overflow-hidden"
+                >
+                  <img
+                    src={product.image}
+                    alt={product.name}
+                    className="h-44 w-full object-cover"
+                    onError={(e) => {
+                      (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=500";
+                    }}
+                  />
+                  <div className="card-body p-4 flex flex-col justify-between h-48 bg-white">
+                    <div>
+                      <div className="flex justify-between items-start gap-1">
+                        <h3 className="card-title text-base font-bold text-gray-800 leading-tight">{product.name}</h3>
+                        <span className="badge badge-sm badge-outline text-xs capitalize text-gray-500">{product.category}</span>
+                      </div>
+                      <p className="text-gray-500 text-xs mt-1 line-clamp-3 leading-relaxed" title={product.description}>
+                        {product.description}
+                      </p>
+                    </div>
+
+                    <div className="flex justify-between items-center mt-3 pt-2 border-t border-gray-50">
+                      <span className="font-extrabold text-amber-800 text-base">{product.price.toLocaleString()} MMK</span>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => openEditModal(product)}
+                          className="btn btn-ghost btn-xs text-amber-800 hover:bg-amber-50 rounded-lg p-1"
+                          title="Edit Product"
+                        >
+                          <Edit className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleDeleteProduct(product._id)}
+                          className="btn btn-ghost btn-xs text-red-600 hover:bg-red-50 rounded-lg p-1"
+                          title="Delete Product"
+                        >
+                          <Trash className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Product Edit/Create Modal (using DaisyUI modal structure or manual absolute overlay) */}
+      {isProductModalOpen && (
+        <div className="modal modal-open">
+          <div className="modal-box bg-white max-w-md rounded-2xl shadow-2xl p-6 border border-gray-100">
+            <h3 className="font-extrabold text-xl text-amber-950 mb-4">
+              {editingProduct ? "Modify Product Details" : "Add New Menu Product"}
+            </h3>
+
+            <form onSubmit={handleSaveProduct} className="space-y-4">
+              <div className="form-control">
+                <label className="label">
+                  <span className="label-text font-bold text-gray-700">Product Name</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Mocha Frappuccino"
+                  value={prodName}
+                  onChange={(e) => setProdName(e.target.value)}
+                  className="input input-bordered w-full rounded-xl"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="form-control">
+                  <label className="label">
+                    <span className="label-text font-bold text-gray-700">Category</span>
+                  </label>
+                  <select
+                    value={prodCategory}
+                    onChange={(e) => setProdCategory(e.target.value)}
+                    className="select select-bordered w-full rounded-xl capitalize font-semibold"
+                  >
+                    <option value="coffee">Coffee</option>
+                    <option value="IceCoffee">Ice Coffee</option>
+                    <option value="TeaMatcha">Tea & Matcha</option>
+                    <option value="Cake">Cake</option>
+                  </select>
+                </div>
+
+                <div className="form-control">
+                  <label className="label">
+                    <span className="label-text font-bold text-gray-700">Price (MMK)</span>
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="e.g. 15000"
+                    value={prodPrice}
+                    onChange={(e) => setProdPrice(e.target.value)}
+                    className="input input-bordered w-full rounded-xl"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="form-control">
+                <label className="label">
+                  <span className="label-text font-bold text-gray-700">Image URL</span>
+                </label>
+                <input
+                  type="url"
+                  placeholder="https://images.unsplash.com/..."
+                  value={prodImage}
+                  onChange={(e) => setProdImage(e.target.value)}
+                  className="input input-bordered w-full rounded-xl text-xs"
+                  required
+                />
+              </div>
+
+              <div className="form-control">
+                <label className="label">
+                  <span className="label-text font-bold text-gray-700">Description</span>
+                </label>
+                <textarea
+                  placeholder="Detailed description of the taste and ingredients..."
+                  value={prodDescription}
+                  onChange={(e) => setProdDescription(e.target.value)}
+                  className="textarea textarea-bordered w-full rounded-xl h-24"
+                  required
+                />
+              </div>
+
+              <div className="modal-action flex justify-end gap-3 pt-4 border-t border-gray-100">
+                <button
+                  type="button"
+                  onClick={() => setIsProductModalOpen(false)}
+                  className="btn btn-outline border-gray-300 text-gray-600 rounded-xl hover:bg-gray-50 hover:text-gray-800"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="btn btn-warning bg-amber-800 hover:bg-amber-900 text-white rounded-xl border-0 font-semibold"
+                >
+                  Save Product
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
-  )
-}
+  );
+};
 
-export default Admin
+export default Admin;
